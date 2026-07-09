@@ -387,4 +387,90 @@ User message: "${userMessage}"`;
   }
 }
 
+/**
+ * Validates if the extracted entity is a meaningful, non-filler value for the target variable.
+ */
+export async function validateEntity(
+  variableName: string,
+  value: string
+): Promise<boolean> {
+  const val = value.toLowerCase().trim();
+  const fillers = ['yes', 'no', 'okay', 'ok', 'sure', 'hello', 'hi', 'yup', 'nope', 'thanks', 'thank you', 'fine', 'indeed', 'please', 'correct'];
+
+  if (fillers.includes(val)) {
+    return false;
+  }
+
+  if (variableName === 'email') {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+  }
+
+  if (variableName === 'product') {
+    const products = ['ai agents', 'chatbots', 'voice ai', 'automation', 'agent', 'bot', 'solution'];
+    return products.some(p => val.includes(p));
+  }
+
+  if (variableName === 'teamSize') {
+    if (/\d+/.test(val)) return true;
+    const teamCats = ['under', '10', '50', '250', 'size', 'team', 'employees', 'people'];
+    return teamCats.some(c => val.includes(c));
+  }
+
+  if (variableName === 'budget') {
+    if (/\d+/.test(val)) return true;
+    const budgetWords = ['lakh', 'crore', 'thousand', 'million', 'billion', 'k', 'm', 'usd', 'inr', 'rs', 'budget', 'euro', 'explore'];
+    return budgetWords.some(w => val.includes(w));
+  }
+
+  if (variableName === 'demoDate') {
+    const dateWords = ['tomorrow', 'today', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'next', 'week', 'july', 'august', 'september', 'october', 'november', 'december', 'january', 'february', 'march', 'april', 'may', 'june', 'date', 'day'];
+    if (/\d+/.test(val)) return true;
+    return dateWords.some(w => val.includes(w));
+  }
+
+  try {
+    const systemInstruction = `You are a validation assistant for a conversational flow engine.
+Your task is to analyze the value and determine if it is a VALID, meaningful input for the variable "${variableName}".
+
+Variable definitions:
+- "name": A person's name (should not be filler like "yes", "hello", "ok").
+- "email": A valid email address (must contain @ and a domain).
+- "product": A selection of a product/solution (e.g. "AI Agents", "Chatbots", "Voice AI", "Automation").
+- "company": A company name.
+- "teamSize": Team size range or number of employees.
+- "industry": An industry sector.
+- "challenges": Operational challenges or pain points.
+- "budget": A monetary amount, budget category, or budget expression.
+- "timeline": Launch timeframe.
+- "demoDate": A specific day, date, or date expression (e.g. "Next Friday", "July 12").
+
+Value to validate: "${value}"`;
+
+    const response = await generateContentWithFallback(
+      "Evaluate validation.",
+      {
+        systemInstruction,
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            isValid: {
+              type: Type.BOOLEAN,
+              description: "True if the value is a valid, non-filler input for the target variable."
+            }
+          },
+          required: ["isValid"]
+        }
+      }
+    );
+
+    const resultText = response.text?.trim() || "";
+    const parsed = JSON.parse(resultText);
+    return !!parsed.isValid;
+  } catch (error) {
+    console.error("Gemini validation failed, using fallback:", error);
+    return !fillers.includes(val);
+  }
+}
+
 

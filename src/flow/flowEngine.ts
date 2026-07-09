@@ -14,9 +14,10 @@ import {
   generatePrompt,
   detectAndAnswerOutofFlowQuestion,
   extractEntity,
-  detectCorrectionField
+  detectCorrectionField,
+  validateEntity
 } from '../llm/geminiWrapper';
-import { flow } from './flowData';
+import { flow, validationErrorPrompts } from './flowData';
 
 /**
  * Helper to generate a unique ID
@@ -278,8 +279,40 @@ export async function processMessage(
         const extractedValue = await extractEntity(
           currentNode.variable,
           trimmedUserMsg,
-          lastQuestionPrompt
+          history[history.length - 2]?.text || ''
         );
+
+        // Validate the extracted value
+        const isValid = await validateEntity(currentNode.variable, extractedValue);
+
+        if (!isValid) {
+          // Validation failed! Stay on current node and show error prompt
+          const validationErrorPrompt = validationErrorPrompts[currentNode.variable] || "Please enter a valid value.";
+
+          const reply = await generatePrompt(
+            validationErrorPrompt,
+            variables,
+            history.map(h => ({ sender: h.sender, text: h.text }))
+          );
+
+          history.push({
+            id: generateId(),
+            sender: 'assistant',
+            text: reply,
+            timestamp: new Date().toISOString()
+          });
+
+          return {
+            reply,
+            state: {
+              ...state,
+              currentNodeId, // Stay on the exact same collect node!
+              history,
+              variables,
+              progress: calculateProgress(currentNodeId)
+            }
+          };
+        }
 
         variables[currentNode.variable] = extractedValue;
 

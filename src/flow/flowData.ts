@@ -267,3 +267,16 @@ export const flow: FlowDefinition = {
     }
   }
 };
+
+export const validationErrorPrompts: Record<string, string> = {
+  product: "I couldn't recognize that product. We specialize in: AI Agents, Chatbots, Voice AI, or Automation. Which one are you interested in?",
+  company: "I didn't catch your company name. Could you please specify the official name of your company?",
+  teamSize: "Please specify a valid team size category (e.g. Under 10, 10-50, 50-250, or 250+).",
+  industry: "I couldn't recognize the industry. Which sector does your company operate in? (e.g. Tech, Healthcare, Finance)",
+  challenges: "Could you tell me a bit more about the operational or conversational challenges you are looking to solve?",
+  budget: "Could you provide an approximate budget? For example:\n• ₹5 lakh\n• ₹10 lakh\n• ₹25 lakh",
+  timeline: "Please provide an estimated timeline (e.g. Immediately, 1-3 months, 3-6 months, or just exploring).",
+  demoDate: "I couldn't recognize a valid date or day. Please provide a date like:\n• Tomorrow\n• Friday\n• 12 July 2026\n• Next Monday",
+  name: "Please provide your full name so we know who to address.",
+  email: "Please enter a valid business email address. For example: name@company.com"
+};

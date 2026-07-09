@@ -14,7 +14,8 @@ jest.mock('../src/llm/geminiWrapper', () => {
     generatePrompt: jest.fn(),
     detectAndAnswerOutofFlowQuestion: jest.fn(),
     extractEntity: jest.fn(),
-    detectCorrectionField: jest.fn()
+    detectCorrectionField: jest.fn(),
+    validateEntity: jest.fn()
   };
 });
 
@@ -23,6 +24,7 @@ const mockedClassifyIntent = gemini.classifyIntent as jest.MockedFunction<typeof
 const mockedDetectAndAnswerOutofFlowQuestion = gemini.detectAndAnswerOutofFlowQuestion as jest.MockedFunction<typeof gemini.detectAndAnswerOutofFlowQuestion>;
 const mockedExtractEntity = gemini.extractEntity as jest.MockedFunction<typeof gemini.extractEntity>;
 const mockedDetectCorrectionField = gemini.detectCorrectionField as jest.MockedFunction<typeof gemini.detectCorrectionField>;
+const mockedValidateEntity = gemini.validateEntity as jest.MockedFunction<typeof gemini.validateEntity>;
 
 describe('FlowPilot Flow Engine Unit Tests', () => {
   beforeEach(() => {
@@ -38,6 +40,7 @@ describe('FlowPilot Flow Engine Unit Tests', () => {
     mockedDetectAndAnswerOutofFlowQuestion.mockResolvedValue({ isUnrelated: false });
     mockedExtractEntity.mockImplementation(async (_variableName: string, userMessage: string) => userMessage.trim());
     mockedDetectCorrectionField.mockResolvedValue({ variableName: null, newValue: null });
+    mockedValidateEntity.mockResolvedValue(true);
   });
 
   test('Variable substitution works on the current flow prompt nodes', async () => {
@@ -147,5 +150,18 @@ describe('FlowPilot Flow Engine Unit Tests', () => {
     expect(result.state.variables.email).toBe('direct-correct@example.com');
     expect(result.state.currentNodeId).toBe('node-24'); // summary confirm condition node
     expect(result.reply).toContain('direct-correct@example.com');
+  });
+
+  test('Validation fails on invalid input, staying on current node and returning validation error prompt', async () => {
+    // Mock validateEntity to return false (invalid) for the email field
+    mockedValidateEntity.mockResolvedValueOnce(false);
+
+    const state = initializeSession('test-session-6');
+    state.currentNodeId = 'node-22'; // Email collect node
+
+    const result = await processMessage(state, 'hello');
+
+    expect(result.state.currentNodeId).toBe('node-22'); // Should stay on node-22!
+    expect(result.reply).toContain('Please enter a valid business email address.'); // Should show email validation prompt
   });
 });
