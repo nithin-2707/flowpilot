@@ -1,0 +1,6 @@
+{
+  "name": "FlowPilot",
+  "description": "Conversational AI governed by a deterministic Flow Engine and powered by Gemini AI, featuring a beautiful modern UI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
